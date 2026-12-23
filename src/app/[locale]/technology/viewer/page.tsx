@@ -45,7 +45,10 @@ export default async function ViewerPage({ params }: { params: { locale: Locale 
           <div className="container-xl">
             <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
               <RevealOnScroll>
-                <KnitwearViewer dict={{ ...dict.knitwearViewer, infoDesc: workshop[params.locale].note }} />
+                <KnitwearViewer
+                  locale={params.locale}
+                  dict={{ ...dict.knitwearViewer, infoDesc: workshop[params.locale].note }}
+                />
               </RevealOnScroll>
 
               <RevealOnScroll delay={0.15}>
