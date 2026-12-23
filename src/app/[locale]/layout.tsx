@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { locales, type Locale, rtlLocales } from '@/i18n/config';
 import { getDictionary } from '@/i18n/getDictionary';
 
@@ -100,6 +101,7 @@ export default function LocaleLayout({
       />
       <div lang={params.locale} dir={dir}>
         {children}
+        <Script src="/visitor-choice.js" strategy="afterInteractive" />
       </div>
     </>
   );

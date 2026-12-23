@@ -31,11 +31,11 @@ const nextConfig = {
       "form-action 'self'",
       "frame-ancestors 'none'",
       "object-src 'none'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.public.blob.vercel-storage.com https://*.blob.vercel-storage.com",
+      "connect-src 'self' https://*.public.blob.vercel-storage.com https://*.blob.vercel-storage.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
       "frame-src https://www.google.com https://maps.google.com",
       'upgrade-insecure-requests',
     ].join('; ');
