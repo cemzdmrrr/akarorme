@@ -4,7 +4,7 @@
    fabrics, pages, settings, messages, media).
    =================================================== */
 
-import { put, get } from '@vercel/blob';
+import { put, get, BlobPreconditionFailedError } from '@vercel/blob';
 import type {
   AdminBlogPost,
   AdminCollection,
@@ -248,9 +248,34 @@ export async function deletePersistedFabric(id: string): Promise<boolean> {
 }
 
 // ─── MESSAGES ───────────────────────────────────────
+async function inboxSnapshot(): Promise<{list: ContactMessage[]; etag?: string}> {
+  const result = await get(BLOB.messages, { access: 'private', useCache: false });
+  if (!result) return {list: []};
+  if (result.statusCode !== 200 || !result.stream || !result.blob.etag) throw new Error('Inbox unavailable');
+  const list = await new Response(result.stream).json();
+  if (!Array.isArray(list)) throw new Error('Invalid inbox');
+  return {list, etag: result.blob.etag};
+}
+
 export async function getPersistedMessages(): Promise<ContactMessage[]> {
-  const data = await readBlob<ContactMessage[]>(BLOB.messages);
-  return Array.isArray(data) ? data : [];
+  return (await inboxSnapshot()).list;
+}
+
+async function changeInbox<T>(edit: (list: ContactMessage[]) => T | null): Promise<T | null> {
+  for (let attempt = 0; ; attempt++) {
+    const {list, etag} = await inboxSnapshot();
+    const value = edit(list);
+    if (value === null) return null;
+    try {
+      await put(BLOB.messages, JSON.stringify(list), {
+        access: 'private', addRandomSuffix: false, contentType: 'application/json',
+        ...(etag ? {allowOverwrite: true, ifMatch: etag} : {allowOverwrite: false}),
+      });
+      return value;
+    } catch (error) {
+      if (attempt >= 3 || !(error instanceof BlobPreconditionFailedError)) throw error;
+    }
+  }
 }
 
 export async function createPersistedMessage(
@@ -263,9 +288,7 @@ export async function createPersistedMessage(
     responded: false,
     createdAt: new Date().toISOString(),
   };
-  const list = await getPersistedMessages();
-  list.unshift(msg);
-  await writeBlob(BLOB.messages, list);
+  await changeInbox(list => list.unshift(msg));
   return msg;
 }
 
@@ -273,21 +296,26 @@ export async function updatePersistedMessage(
   id: string,
   data: Partial<ContactMessage>,
 ): Promise<ContactMessage | null> {
-  const list = await getPersistedMessages();
-  const idx = list.findIndex((m) => m.id === id);
-  if (idx === -1) return null;
-  list[idx] = { ...list[idx], ...data };
-  await writeBlob(BLOB.messages, list);
-  return list[idx];
+  return changeInbox(list => {
+    const idx = list.findIndex(m => m.id === id);
+    if (idx < 0) return null;
+    list[idx] = { ...list[idx], ...data, id };
+    return list[idx];
+  });
 }
 
 export async function deletePersistedMessage(id: string): Promise<boolean> {
-  const list = await getPersistedMessages();
-  const idx = list.findIndex((m) => m.id === id);
-  if (idx === -1) return false;
-  list.splice(idx, 1);
-  await writeBlob(BLOB.messages, list);
-  return true;
+  return (await deleteInboxSelection([id])) !== null;
+}
+
+export async function deleteInboxSelection(ids: string[]) {
+  const selected = new Set(ids);
+  return changeInbox(list => {
+    const kept = list.filter(m => !selected.has(m.id));
+    if (!selected.size || list.length - kept.length !== selected.size) return null;
+    list.splice(0, list.length, ...kept);
+    return kept;
+  });
 }
 
 // ─── MEDIA ──────────────────────────────────────────

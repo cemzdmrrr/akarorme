@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import AdminHeader from '@/components/admin/AdminHeader';
 import { useAdminContext } from '../template';
-import { fetchMessages, apiMarkMessageRead, apiMarkMessageResponded, apiDeleteMessage } from '@/lib/admin-api';
+import { fetchMessages, apiMarkMessageRead, apiMarkMessageResponded } from '@/lib/admin-api';
 import type { ContactMessage } from '@/types/admin';
+import { isAutomated } from '@/lib/contact-filter';
 
 export default function MessagesPage() {
   const { toggleSidebar } = useAdminContext();
@@ -12,13 +13,16 @@ export default function MessagesPage() {
   const [selected, setSelected] = useState<ContactMessage | null>(null);
   const [filter, setFilter] = useState<'all' | 'unread' | 'read' | 'responded'>('all');
 
-  useEffect(() => { fetchMessages().then(setMessages).catch(console.error); }, []);
+  const [checked, setChecked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  useEffect(() => { fetchMessages().then(setMessages).catch(() => setNotice('Mesajlar yüklenemedi. Oturumunuzu kontrol edip sayfayı yenileyin.')); }, []);
   const refresh = async () => {
     try {
       const m = await fetchMessages();
       setMessages(m);
-      if (selected) { const up = m.find((x) => x.id === selected.id); setSelected(up || null); }
-    } catch (e) { console.error(e); }
+      setSelected(prev => m.find(x => x.id === prev?.id) || null);
+    } catch { setNotice('Liste yenilenemedi. Sayfayı yenileyin.'); }
   };
 
   const filtered = messages
@@ -35,18 +39,55 @@ export default function MessagesPage() {
   const respondedCount = messages.filter((m) => m.responded).length;
 
   const selectMessage = async (msg: ContactMessage) => {
+    if (busy) return;
     setSelected(msg);
-    if (!msg.read) { try { await apiMarkMessageRead(msg.id); await refresh(); } catch (e) { console.error(e); } }
+    if (!msg.read) {
+      setBusy(true);
+      try { await apiMarkMessageRead(msg.id); await refresh(); }
+      catch { setNotice('Okundu bilgisi kaydedilemedi. Oturumunuzu kontrol edin.'); }
+      finally { setBusy(false); }
+    }
   };
 
   const handleResponded = async (id: string) => {
-    try { await apiMarkMessageResponded(id); await refresh(); } catch (e) { console.error(e); }
+    if (busy) return;
+    setBusy(true);
+    try { await apiMarkMessageResponded(id); await refresh(); }
+    catch { setNotice('Yanıt durumu kaydedilemedi.'); }
+    finally { setBusy(false); }
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm('Bu mesajı silmek istiyor musunuz?')) {
-      try { await apiDeleteMessage(id); if (selected?.id === id) setSelected(null); await refresh(); } catch (e) { console.error(e); }
-    }
+  const visibleIds = filtered.filter(m => checked.includes(m.id)).map(m => m.id);
+  const suspicious = filtered.filter(m => isAutomated(m.name || '', m.message || '', '')).map(m => m.id);
+  const handleDelete = async (ids: string[]) => {
+    if (busy || !ids.length) return;
+    const names = messages.filter(m => ids.includes(m.id)).map(m => m.name).slice(0,5);
+    if (!confirm(names.join(', ') + (ids.length > 5 ? '…' : '') +
+        '\n\n' + ids.length + ' mesaj panelden kalıcı olarak silinecek. Geri alınamaz. Devam edilsin mi?')) return;
+    setBusy(true);
+    setNotice('Siliniyor…');
+    try {
+      const response = await fetch('/api/messages', {
+        method: 'DELETE', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ids}),
+      });
+      if (response.status === 401 || response.status === 403) {
+        setNotice('Oturumunuz sona ermiş olabilir. Panele tekrar giriş yapın.');
+        return;
+      }
+      if (response.status === 409) {
+        setNotice('Liste değişti. Seçiminizi kontrol edip tekrar deneyin.');
+        await refresh();
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const remaining: ContactMessage[] = await response.json();
+      if (!Array.isArray(remaining) || remaining.some(m => ids.includes(m.id))) throw new Error();
+      setMessages(remaining);
+      setSelected(prev => remaining.find(m => m.id === prev?.id) || null);
+      setChecked([]);
+      setNotice(ids.length + ' mesaj silindi.');
+    } catch { setNotice('Silme doğrulanamadı. Tekrar denemeden önce sayfayı yenileyin.'); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -63,7 +104,7 @@ export default function MessagesPage() {
           {(['all', 'unread', 'read', 'responded'] as const).map((f) => (
             <button
               key={f}
-              onClick={() => setFilter(f)}
+              onClick={() => { setFilter(f); setChecked([]); setSelected(null); }}
               className={`px-4 py-2 text-sm font-medium capitalize transition-colors ${
                 filter === f ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'
               }`}
@@ -73,15 +114,37 @@ export default function MessagesPage() {
           ))}
         </div>
 
+        <div className="mb-4 flex flex-wrap items-center gap-4 text-sm">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" disabled={busy || !filtered.length || filtered.length > 100}
+              checked={!!filtered.length && visibleIds.length === filtered.length}
+              onChange={e => setChecked(e.target.checked ? filtered.map(m => m.id) : [])} />
+            Tümünü seç ({filtered.length})
+          </label>
+          <button disabled={busy || !suspicious.length} className="text-blue-700 disabled:opacity-40"
+            onClick={() => { setChecked(suspicious.slice(0,100)); setSelected(null); setNotice('Silmeden önce işaretli mesajları kontrol edin.'); }}>
+            Olası spamları seç ({Math.min(suspicious.length,100)})
+          </button>
+          <button disabled={busy || !visibleIds.length}
+            onClick={() => handleDelete(visibleIds)}
+            className="rounded-lg bg-red-700 px-4 py-2 text-white disabled:opacity-40">
+            Seçilenleri sil ({visibleIds.length})
+          </button>
+          <span role="status">{notice || (busy ? 'Kaydediliyor…' : '')}</span>
+        </div>
         <div className="flex gap-6">
           {/* List */}
           <div className={`${selected ? 'hidden lg:block lg:w-96' : 'w-full'} shrink-0`}>
             <div className="rounded-xl bg-white border border-gray-200 divide-y divide-gray-50 overflow-hidden">
               {filtered.map((msg) => (
+                <div key={msg.id} className="flex items-start">
+                <input type="checkbox" aria-label={msg.name + ' mesajını seç'} className="ml-3 mt-5 h-4 w-4 shrink-0"
+                  checked={checked.includes(msg.id)} disabled={busy || (visibleIds.length >= 100 && !checked.includes(msg.id))}
+                  onChange={e => setChecked(e.target.checked ? [...visibleIds,msg.id] : visibleIds.filter(id => id !== msg.id))} />
                 <button
-                  key={msg.id}
+                  disabled={busy}
                   onClick={() => selectMessage(msg)}
-                  className={`flex items-start gap-3 w-full px-4 py-4 text-left hover:bg-gray-50 transition-colors ${selected?.id === msg.id ? 'bg-blue-50' : ''}`}
+                  className={`flex items-start gap-3 min-w-0 flex-1 px-4 py-4 text-left hover:bg-gray-50 transition-colors ${selected?.id === msg.id ? 'bg-blue-50' : ''}`}
                 >
                   <div className="mt-1.5 flex flex-col items-center gap-1 shrink-0">
                     <div className={`h-2 w-2 rounded-full ${msg.read ? 'bg-gray-200' : 'bg-blue-500'}`} />
@@ -104,6 +167,7 @@ export default function MessagesPage() {
                     </div>
                   </div>
                 </button>
+                </div>
               ))}
               {filtered.length === 0 && (
                 <p className="px-5 py-12 text-center text-sm text-gray-400">Mesaj yok</p>
@@ -132,7 +196,7 @@ export default function MessagesPage() {
                     <button className="lg:hidden rounded-lg p-2 text-gray-400 hover:bg-gray-100" onClick={() => setSelected(null)}>
                       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
-                    <button onClick={() => handleDelete(selected.id)} className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600" title="Delete">
+                    <button disabled={busy} onClick={() => handleDelete([selected.id])} className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-40" title="Mesajı sil" aria-label="Mesajı sil">
                       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                     </button>
                   </div>
