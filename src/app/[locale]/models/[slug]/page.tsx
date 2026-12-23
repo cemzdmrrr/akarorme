@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { modelCopy } from '@/lib/model-copy';
 import { notFound } from 'next/navigation';
 import type { Locale } from '@/i18n/config';
 import { locales } from '@/i18n/config';
@@ -26,8 +27,9 @@ export async function generateMetadata({
   const model = await getServerModelBySlug(params.slug);
   if (!model) return {};
 
-  const title = `${model.name} — AKAR ÖRME`;
-  const description = `${model.name} — ${model.tagline}. ${model.description.slice(0, 150)}`;
+  const copy = modelCopy(model, params.locale);
+  const title = `${model.name} | ${copy.tagline.trim()}`;
+  const description = `${model.name} — ${copy.tagline}. ${copy.description}`;
   const url = `https://www.akarorme.com/${params.locale}/models/${params.slug}`;
   const image = model.image || undefined;
 
@@ -76,23 +78,16 @@ export default async function ModelPage({
   const pages = await getPersistedPages();
   const modelDetailPage = getPageBySlug(pages, 'model-detail');
 
+  const copy = modelCopy(model, params.locale);
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: model.name,
-    description: model.description,
-    brand: { '@type': 'Brand', name: 'AKAR ÖRME' },
+    '@type': 'Service',
+    serviceType: 'Private label knitwear manufacturing',
+    url: `https://www.akarorme.com/${params.locale}/models/${params.slug}`,
+    name: `${model.name} — ${copy.tagline}`,
+    description: copy.description,
     ...(model.image ? { image: model.image } : {}),
-    ...(model.specs?.length
-      ? {
-          additionalProperty: model.specs.map((spec) => ({
-            '@type': 'PropertyValue',
-            name: spec.label,
-            value: spec.value,
-          })),
-        }
-      : {}),
-    manufacturer: {
+    provider: {
       '@type': 'Organization',
       name: 'AKAR ÖRME',
       url: 'https://www.akarorme.com',
@@ -103,12 +98,12 @@ export default async function ModelPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <Navbar locale={params.locale} dict={{ nav: dict.nav }} />
       <main>
         <ModelDetail
-          model={model}
+          model={copy}
           locale={params.locale}
           dict={{
             ...dict.modelDetail,

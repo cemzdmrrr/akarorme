@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { modelCopy } from '@/lib/model-copy';
 import type { KnitwearModel } from '@/types';
 import { RevealOnScroll, StaggerContainer, StaggerItem } from '@/components/Motion';
 
@@ -73,7 +74,7 @@ export default function ModelGrid({ models, dict, locale }: { models: KnitwearMo
                   <h3 className="font-display text-base font-semibold text-brand-dark">
                     {model.name}
                   </h3>
-                  <p className="mt-0.5 text-xs text-brand-grey">{model.tagline}</p>
+                  <p className="mt-0.5 text-xs text-brand-grey">{modelCopy(model, locale).tagline}</p>
 
                   {/* Color dots */}
                   <div className="mt-3 flex gap-1.5">

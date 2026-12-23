@@ -13,6 +13,11 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/index.html/models/crew-neck-sweater',
+        destination: '/tr/collections',
+        permanent: true,
+      },
+      {
         source: '/index.html',
         destination: '/tr',
         permanent: true,

@@ -26,14 +26,11 @@ export async function generateMetadata({
     title,
     description,
     alternates: {
-      canonical: `${baseUrl}/${params.locale}/blog`,
-      languages: Object.fromEntries(
-        ['en', 'tr', 'ar', 'zh'].map((locale) => [locale, `${baseUrl}/${locale}/blog`]),
-      ),
+      canonical: `${baseUrl}/tr/blog`,
     },
     openGraph: {
       type: 'website',
-      url: `${baseUrl}/${params.locale}/blog`,
+      url: `${baseUrl}/tr/blog`,
       title,
       description,
       siteName: 'Akar Örme',

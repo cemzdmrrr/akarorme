@@ -26,9 +26,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   const staticEntries = locales.flatMap((locale) =>
-    staticRoutes.map((route) => ({
+    staticRoutes.filter(route => route !== '/blog' || locale === 'tr').map((route) => ({
       url: `${baseUrl}/${locale}${route}`,
-      lastModified: new Date(),
       changeFrequency: route === '' ? ('weekly' as const) : ('monthly' as const),
       priority: route === '' ? 1 : route === '/collections' || route === '/contact' ? 0.8 : 0.7,
     })),
@@ -37,20 +36,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const modelEntries = locales.flatMap((locale) =>
     modelSlugs.map((slug) => ({
       url: `${baseUrl}/${locale}/models/${slug}`,
-      lastModified: new Date(),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),
   );
 
-  const blogEntries = locales.flatMap((locale) =>
-    posts.map((post) => ({
-      url: `${baseUrl}/${locale}/blog/${post.slug}`,
+  const blogEntries = posts.map((post) => ({
+      url: `${baseUrl}/tr/blog/${post.slug}`,
       lastModified: new Date(post.updatedAt || post.publishedAt),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
-    })),
-  );
+    }));
 
   return [...staticEntries, ...modelEntries, ...blogEntries];
 }

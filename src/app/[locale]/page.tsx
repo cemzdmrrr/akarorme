@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { locales, type Locale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/getDictionary';
 import Navbar from '@/components/Navbar';
@@ -14,12 +15,19 @@ import { getPageBySlug, getPageSectionContent } from '@/data/page-content';
 
 export const revalidate = 60; // ISR: revalidate every 60 seconds
 
+const production = {
+  tr: ['İstanbul’da Markalara Özel Fason Triko Üretimi', 'Kazak, hırka ve yelek koleksiyonlarınız için İstanbul’da numune geliştiriyor, düz örmeden konfeksiyon ve paketlemeye kadar üretimi üstleniyoruz.', 'Teklif almak için model görselinizi, iplik tercihinizi, beden dağılımını ve tahmini adedi paylaşın. Numune ve teslim takvimini birlikte planlayalım.', 'Üretim teklifi isteyin'],
+  en: ['Private Label Knitwear Manufacturer in Istanbul, Turkey', 'We develop samples and manufacture sweaters, cardigans and knitted vests for fashion brands in Istanbul, from flat knitting to finishing and packing.', 'Send a sketch or technical pack with your preferred yarn, size range and estimated quantities. We can then discuss sampling and delivery dates for your collection.', 'Request a production quote'],
+};
+
 export async function generateMetadata({
   params,
 }: {
   params: { locale: Locale };
 }): Promise<Metadata> {
+  const copy = params.locale === 'en' || params.locale === 'tr' ? production[params.locale] : null;
   return {
+    ...(copy ? { title: { absolute: copy[0] + ' | Akar Örme' }, description: copy[1] } : {}),
     alternates: {
       canonical: `https://www.akarorme.com/${params.locale}`,
       languages: Object.fromEntries(
@@ -102,6 +110,13 @@ export default async function HomePage({
           }
         />
         <ModelGridClient staticModels={featured} dict={dict.modelGrid} locale={params.locale} onlyFeatured />
+        {(params.locale === 'tr' || params.locale === 'en') && (
+          <section className="mx-auto max-w-4xl px-6 py-14 text-brand-dark">
+            <h2 className="font-display text-3xl font-semibold">{production[params.locale][0]}</h2>
+            <p className="my-5 leading-relaxed">{production[params.locale][1]} {production[params.locale][2]}</p>
+            <Link className="font-semibold underline underline-offset-4" href={`/${params.locale}/contact`}>{production[params.locale][3]}</Link>
+          </section>
+        )}
         <CTASection
           locale={params.locale}
           dict={{

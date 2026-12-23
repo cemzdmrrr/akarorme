@@ -27,7 +27,7 @@ export async function generateMetadata({
     return { title: 'Blog' };
   }
 
-  const canonical = `${baseUrl}/${params.locale}/blog/${params.slug}`;
+  const canonical = `${baseUrl}/tr/blog/${params.slug}`;
   const image = post.coverImage
     ? post.coverImage.startsWith('http') || post.coverImage.startsWith('data:')
       ? post.coverImage
@@ -39,9 +39,6 @@ export async function generateMetadata({
     description: post.seoDescription || post.excerpt,
     alternates: {
       canonical,
-      languages: Object.fromEntries(
-        ['en', 'tr', 'ar', 'zh'].map((locale) => [locale, `${baseUrl}/${locale}/blog/${params.slug}`]),
-      ),
     },
     openGraph: {
       type: 'article',
@@ -79,7 +76,7 @@ export default async function BlogDetailPage({
   const blogPage = getPageBySlug(pages, 'blog');
   const blogLabel = getPageSectionContent(getPageBySlug(pages, 'global'), 'nav_blog', params.locale, 'Blog');
   const paragraphs = post.content.split(/\n\s*\n/).filter(Boolean);
-  const articleUrl = `${baseUrl}/${params.locale}/blog/${post.slug}`;
+  const articleUrl = `${baseUrl}/tr/blog/${post.slug}`;
   const articleImage = post.coverImage
     ? post.coverImage.startsWith('http') || post.coverImage.startsWith('data:')
       ? post.coverImage
@@ -102,7 +99,7 @@ export default async function BlogDetailPage({
         },
         publisher: { '@id': `${baseUrl}/#organization` },
         mainEntityOfPage: articleUrl,
-        inLanguage: params.locale,
+        inLanguage: 'tr',
         keywords: post.tags.join(', '),
       },
       {
@@ -135,7 +132,7 @@ export default async function BlogDetailPage({
           ]}
         />
 
-        <article className="section-padding bg-brand-cream">
+        <article lang="tr" dir="ltr" className="section-padding bg-brand-cream">
           <div className="container-xl">
             <div className="mx-auto max-w-4xl overflow-hidden rounded-3xl border border-brand-sand/60 bg-white">
               {post.coverImage && (

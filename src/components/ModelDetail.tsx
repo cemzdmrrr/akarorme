@@ -154,6 +154,12 @@ export default function ModelDetail({
           </div>
 
           <p className="mt-6 leading-relaxed text-brand-grey">{model.description}</p>
+          {locale === 'tr' && (
+            <p className="mt-4 leading-relaxed text-brand-grey">
+              {model.name} modelini markanız için üretmek ister misiniz? Numune ve üretim teklifi için
+              renk, beden ve adet bilgilerinizi İstanbul’daki ekibimizle paylaşın.
+            </p>
+          )}
 
           <div className="mt-8">
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-brand-grey-light">
