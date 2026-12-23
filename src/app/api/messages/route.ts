@@ -21,8 +21,13 @@ export async function DELETE(request: Request) {
     const remaining = await deleteInboxSelection(ids);
     if (!remaining) return NextResponse.json({error: 'Selection changed'}, {status: 409});
     return NextResponse.json(remaining);
-  } catch {
-    return NextResponse.json({error: 'Delete failed'}, {status: 500});
+  } catch (error) {
+    const detail = error instanceof Error ? error.message + ' ' + String(error.cause) : '';
+    const reason = detail.match(/precondition|etag|ifMatch|overwrite|already exists|access denied|forbidden|not authorized|token|quota|suspended|blocked|rate limit|private|public|content.length|fetch failed|timeout|invalid url|not a function|inbox unavailable|invalid inbox|locked|disabled|conflict|unauthorized|not found|bad request|invalid pathname|signature|unsupported|[45]\d\d\b/gi);
+    const kind = error instanceof Error && /^(Blob\w*Error|TypeError|SyntaxError|RangeError)$/.test(error.name) ? error.name : 'Error';
+    const code = [kind, ...new Set(reason || [])].join(' ').slice(0,120);
+    console.error('Inbox delete failed', code);
+    return NextResponse.json({error: 'Delete failed', code}, {status: 500});
   }
 }
 

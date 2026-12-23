@@ -267,7 +267,7 @@ async function changeInbox<T>(edit: (list: ContactMessage[]) => T | null): Promi
     const value = edit(list);
     if (value === null) return null;
     try {
-      await put(BLOB.messages, JSON.stringify(list), {
+      await put(BLOB.messages, Buffer.from(JSON.stringify(list), 'utf8'), {
         access: 'private', addRandomSuffix: false, contentType: 'application/json',
         ...(etag ? {allowOverwrite: true, ifMatch: etag} : {allowOverwrite: false}),
       });
@@ -312,7 +312,8 @@ export async function deleteInboxSelection(ids: string[]) {
   const selected = new Set(ids);
   return changeInbox(list => {
     const kept = list.filter(m => !selected.has(m.id));
-    if (!selected.size || list.length - kept.length !== selected.size) return null;
+    if (!selected.size || list.length - kept.length !== selected.size ||
+        new Set(list.filter(m => selected.has(m.id)).map(m => m.id)).size !== selected.size) return null;
     list.splice(0, list.length, ...kept);
     return kept;
   });

@@ -79,7 +79,11 @@ export default function MessagesPage() {
         await refresh();
         return;
       }
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        const failure = await response.json();
+        setNotice('Silme doğrulanamadı. Hata kodu ' + (failure.code || response.status));
+        return;
+      }
       const remaining: ContactMessage[] = await response.json();
       if (!Array.isArray(remaining) || remaining.some(m => ids.includes(m.id))) throw new Error();
       setMessages(remaining);
