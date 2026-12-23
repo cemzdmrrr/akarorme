@@ -95,6 +95,7 @@ const photos = [
 export default function KnitGuide({ locale }: {locale: Locale}) {
   const [label, title, note, contact, ...original] = guide[locale];
   const more = extra[locale];
+  const sides = {tr:['Ön yüz','Arka yüz'],en:['Front','Back'],ar:['الوجه','الظهر'],zh:['正面','反面']}[locale];
   const items = [...original, ...more.slice(0,6)];
   return <section className="section-padding bg-brand-cream" aria-labelledby="knit-guide">
     <div className="container-xl">
@@ -112,9 +113,22 @@ export default function KnitGuide({ locale }: {locale: Locale}) {
           <p className="mt-2 text-sm leading-relaxed text-brand-grey">{items[i*2+1]}</p>
         </article>)}
       </div>
-      <div className="my-10 grid gap-6 rounded-xl bg-white p-7 text-brand-dark md:grid-cols-3">
-        {[6,8,10].map(i=><div key={i}>
-          <h3 className="font-display text-xl font-semibold">{more[i]}</h3>
+      <div className="my-10 grid gap-7 rounded-xl bg-white p-5 text-brand-dark md:grid-cols-2 md:p-8">
+        <div className="md:col-span-2">
+          <h3 className="font-display text-2xl font-semibold">{more[6]}</h3>
+          <p className="mt-2 text-sm leading-relaxed text-brand-grey">{more[7]}</p>
+        </div>
+        {[8,10].map(i=><div key={i}>
+          <div className="mb-4 grid grid-cols-2 gap-2">
+            {sides.map((side,j)=><figure key={side}>
+              <div className="relative aspect-square overflow-hidden rounded-lg">
+                <Image src={`/images/stitches/${i===8?'full':'half'}-milano-${j===0?'front':'back'}.jpg`}
+                  alt={`${more[i]} — ${side}`} fill unoptimized className="object-cover" />
+              </div>
+              <figcaption className="mt-2 text-xs text-brand-grey">{side}</figcaption>
+            </figure>)}
+          </div>
+          <h4 className="font-display text-xl font-semibold">{more[i]}</h4>
           <p className="mt-2 text-sm leading-relaxed text-brand-grey">{more[i+1]}</p>
         </div>)}
       </div>
@@ -126,6 +140,7 @@ export default function KnitGuide({ locale }: {locale: Locale}) {
           <a className="underline" href={`https://commons.wikimedia.org/wiki/File:${file.replace('Flatstickning','Flätstickning')}`}>{items[i*2]} · {file.replace('Flatstickning','Flätstickning')}</a> · {author} · Wikimedia Commons · {version ?
             <a className="underline" href={`https://creativecommons.org/licenses/by-sa/${version}/`}>CC BY-SA {version}</a> : 'Public domain'}
         </p>)}
+        <p>{more[8]} · {more[10]} — Fashionary International Ltd., <cite>Textilepedia: The Complete Fabric Guide</cite> (2023), 150–151 · <a className="underline" href="https://katalog.marmara.edu.tr/veriler/yordambt/cokluortam/5A/687762e92a21c.pdf#page=73">Damla Çarkçı, Marmara Üniversitesi, 52 (26–27)</a></p>
       </details>
     </div>
   </section>;
