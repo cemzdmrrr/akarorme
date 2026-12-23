@@ -1,3 +1,4 @@
+import StitchCompare from './StitchCompare';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Locale } from '@/i18n/config';
@@ -92,7 +93,7 @@ const photos = [
   ['Herringbone_stitch_knitted.jpg', 'kpwerker', '2.0'],
 ];
 
-export default function KnitGuide({ locale }: {locale: Locale}) {
+export default function KnitGuide({ locale, compare=false }: {locale: Locale; compare?:boolean}) {
   const [label, title, note, contact, ...original] = guide[locale];
   const more = extra[locale];
   const sides = {tr:['Ön yüz','Arka yüz'],en:['Front','Back'],ar:['الوجه','الظهر'],zh:['正面','反面']}[locale];
@@ -102,6 +103,7 @@ export default function KnitGuide({ locale }: {locale: Locale}) {
       <p className="mb-3 text-sm font-medium uppercase tracking-widest text-brand-accent-dark">{label}</p>
       <h2 id="knit-guide" className="font-display text-4xl font-bold tracking-tight text-brand-dark md:text-5xl">{title}</h2>
       <p className="mt-4 text-sm text-brand-grey">{note}</p>
+      {compare ? <StitchCompare locale={locale} options={[...photos.map(([file],i)=>({file,title:items[i*2],text:items[i*2+1]})), ...[8,10].map(i=>({file:(i===8?"full":"half")+"-milano-front.jpg",title:more[i],text:more[i+1]}))]} /> : <>
       <div className="my-10 grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {photos.map(([file],i) => <article key={file}>
           <div className="relative aspect-[3/2] overflow-hidden rounded-xl bg-brand-sand">
@@ -132,6 +134,7 @@ export default function KnitGuide({ locale }: {locale: Locale}) {
           <p className="mt-2 text-sm leading-relaxed text-brand-grey">{more[i+1]}</p>
         </div>)}
       </div>
+      </>}
       <Link href={`/${locale}/contact`} className="font-semibold text-brand-dark underline underline-offset-4">{contact}</Link>
       <details className="mt-6 text-sm text-brand-grey">
         <summary className="cursor-pointer">{more[12]}</summary>
