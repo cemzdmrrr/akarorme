@@ -78,6 +78,7 @@ export default function ContactForm({ dict }: { dict: ContactFormDict }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          contact_reference: data.get('contact_reference') || '',
           name: data.get('name'),
           email: data.get('email'),
           company: data.get('company') || '',
@@ -110,6 +111,9 @@ export default function ContactForm({ dict }: { dict: ContactFormDict }) {
           <p className="mt-1 text-sm text-brand-grey">{dict.subheading}</p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+            <div aria-hidden="true" style={{position:'absolute',width:1,height:1,overflow:'hidden',clipPath:'inset(100%)',pointerEvents:'none'}}>
+              <input type="text" name="contact_reference" autoComplete="off" tabIndex={-1} />
+            </div>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field
                 label={dict.fields.fullName}

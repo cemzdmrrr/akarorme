@@ -21,6 +21,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (!auth.authenticated) return auth.response;
   try {
     const body = await request.json();
     if (!body.name || !body.email) {

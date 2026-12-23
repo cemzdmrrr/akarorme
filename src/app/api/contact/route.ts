@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
+import { isAutomated, overLimit } from '@/lib/contact-filter';
+import { createHash } from 'node:crypto';
 
 function sanitize(value: string) {
   return value.replace(/<[^>]*>/g, '').trim().slice(0, 2000);
@@ -7,10 +9,15 @@ function sanitize(value: string) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid submission' }, { status: 400 });
+    }
     const { name, email, company, subject, message } = body;
 
-    if (!name || !email || !subject || !message) {
+    if (![name, email, subject, message].every(v => typeof v === 'string' && sanitize(v))
+        || (company != null && typeof company !== 'string')
+        || !['manufacturing','partnership','sampling','visit','other'].includes(subject)) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
@@ -26,6 +33,14 @@ export async function POST(request: Request) {
       message: sanitize(message),
     };
 
+    if (isAutomated(sanitizedData.name, sanitizedData.message, body.contact_reference)) {
+      return NextResponse.json({ error: 'Invalid submission' }, { status: 400 });
+    }
+    const address = process.env.VERCEL === '1' && request.headers.get('x-vercel-forwarded-for');
+    const key = createHash('sha256').update(address || email.toLowerCase()).digest('hex');
+    if (overLimit(key)) {
+      return NextResponse.json({ error: 'Too many requests' }, {status: 429, headers: {'Retry-After':'60'}});
+    }
     // Admin paneline kaydetme işlemi, e-posta gönderimini engellememeli.
     // Blob bağlı değilse veya geçici olarak erişilemiyorsa mail yine gönderilir.
     try {
