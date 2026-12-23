@@ -15,6 +15,12 @@ export async function generateMetadata({
   const dict = await getDictionary(params.locale);
   return {
     title: dict.viewer.metaTitle,
+    alternates: {
+      canonical: `https://www.akarorme.com/${params.locale}/technology/viewer`,
+      languages: Object.fromEntries(['tr', 'en', 'ar', 'zh'].map(lang =>
+        [lang, `https://www.akarorme.com/${lang}/technology/viewer`],
+      )),
+    },
     description: dict.viewer.metaDescription,
   };
 }
