@@ -4,7 +4,7 @@
    BLOB_READ_WRITE_TOKEN is not configured.
    =================================================== */
 
-import { put, get } from '@vercel/blob';
+import { put, get, head, BlobNotFoundError } from '@vercel/blob';
 import type { AdminModel } from '@/types/admin';
 
 const MODELS_BLOB_PATH = 'data/models.json';
@@ -19,7 +19,7 @@ export async function getPersistedModels(): Promise<AdminModel[]> {
   }
 
   try {
-    const result = await get(MODELS_BLOB_PATH, { access: 'private' });
+    const result = await get(MODELS_BLOB_PATH, { access: 'private', useCache: false });
     if (!result || result.statusCode !== 200 || !result.stream) return [];
 
     // Read stream to string
@@ -169,7 +169,17 @@ export async function createPersistedModel(
     throw new Error(validation.error);
   }
 
-  const models = await getPersistedModels();
+  // Never append to the display fallback after a failed catalogue read.
+  const version = await head(MODELS_BLOB_PATH).catch(error => {
+    if (error instanceof BlobNotFoundError) return null;
+    throw error;
+  });
+  const snapshot = version ? await get(MODELS_BLOB_PATH, {access:'private', useCache:false}) : null;
+  if (version && (!version.etag || snapshot?.statusCode !== 200 || !snapshot.stream)) {
+    throw new Error('Katalog okunamadı.');
+  }
+  const models: AdminModel[] = snapshot ? await new Response(snapshot.stream).json() : [];
+  if (!Array.isArray(models)) throw new Error('Katalog okunamadı.');
   const now = new Date().toISOString();
   const baseSlug = slugify(data.name);
 
@@ -182,7 +192,10 @@ export async function createPersistedModel(
   };
 
   models.push(model);
-  await persistModels(models);
+  await put(MODELS_BLOB_PATH, JSON.stringify(models), {
+    access: 'private', addRandomSuffix: false, contentType: 'application/json',
+    ...(version ? {allowOverwrite:true, ifMatch:version.etag} : {allowOverwrite:false}),
+  });
   return model;
 }
 

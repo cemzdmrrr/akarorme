@@ -321,6 +321,7 @@ export default function ModelForm({ initial, onSubmit, submitLabel }: ModelFormP
             ) : (
               <div className="flex gap-2">
                 <select value={season} onChange={(e) => setSeason(e.target.value)} className={inputCls}>
+                  <option value="">Belirtilmedi</option>
                   {SEASONS.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
                 <button type="button" onClick={() => setIsCustomSeason(true)} className="shrink-0 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50">
@@ -349,6 +350,7 @@ export default function ModelForm({ initial, onSubmit, submitLabel }: ModelFormP
           <div>
             <label className={labelCls}>İplik Türü</label>
             <select value={yarnType} onChange={(e) => setYarnType(e.target.value)} className={inputCls}>
+              <option value="">Belirtilmedi</option>
               {YARN_TYPES.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
