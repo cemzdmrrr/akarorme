@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar';
 import HeroSection from '@/components/HeroSection';
 import BrandStory from '@/components/BrandStory';
 import FabricCards from '@/components/FabricCards';
+import KnitGuide from '@/components/KnitGuide';
 import ModelGridClient from '@/components/ModelGridClient';
 import CTASection from '@/components/CTASection';
 import Footer from '@/components/Footer';
@@ -84,7 +85,9 @@ export default async function HomePage({
             ],
           }}
         />
-        <FabricCards
+        {(!fabrics.length || (fabrics.length === 6 && fabrics.every(f => f.id.startsWith('flat-knit-')))) ? (
+          <KnitGuide locale={params.locale} />
+        ) : <FabricCards
           dict={{
             ...dict.fabricCards,
             label: getPageSectionContent(homePage, 'fabric_label', params.locale, dict.fabricCards.label),
@@ -108,7 +111,7 @@ export default async function HomePage({
                 }))
               : dict.data.fabrics
           }
-        />
+        />}
         <ModelGridClient staticModels={featured} dict={dict.modelGrid} locale={params.locale} onlyFeatured />
         {(params.locale === 'tr' || params.locale === 'en') && (
           <section className="mx-auto max-w-4xl px-6 py-14 text-brand-dark">
