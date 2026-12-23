@@ -4,7 +4,7 @@
    fabrics, pages, settings, messages, media).
    =================================================== */
 
-import { put, get, BlobPreconditionFailedError } from '@vercel/blob';
+import { put, get, head, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import type {
   AdminBlogPost,
   AdminCollection,
@@ -263,7 +263,19 @@ export async function getPersistedMessages(): Promise<ContactMessage[]> {
 
 async function changeInbox<T>(edit: (list: ContactMessage[]) => T | null): Promise<T | null> {
   for (let attempt = 0; ; attempt++) {
-    const {list, etag} = await inboxSnapshot();
+    // Capture the storage version before reading the uncached body. The
+    // download response may carry a quoted or weak HTTP validator.
+    const metadata = await head(BLOB.messages).catch(error => {
+      if (error instanceof BlobNotFoundError) return null;
+      throw error;
+    });
+    const etag = metadata?.etag;
+    const {list, etag: downloadTag} = await inboxSnapshot();
+    if (metadata && !etag) throw new Error('Inbox unavailable');
+    if (!!etag !== !!downloadTag) {
+      if (attempt < 3) continue;
+      throw new Error('Inbox unavailable');
+    }
     const value = edit(list);
     if (value === null) return null;
     try {
